@@ -21,13 +21,20 @@ jobs:
       with:
         version: 'latest'
 
+    - name: Lockfile must resolve from PyPI
+      run: |
+        if grep -nE 'aliyun|tuna\.tsinghua|huaweicloud|mirrors?\.' uv.lock; then
+          echo "::error::uv.lock points at a third-party package index; regenerate it with UV_DEFAULT_INDEX=https://pypi.org/simple"
+          exit 1
+        fi
+
     - name: Set up Python ${{ matrix.python-version }}
       uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
 
     - name: Install dependencies
-      run: uv sync
+      run: uv sync --frozen
 
     - name: Run linting
       run: uv run ruff check .
@@ -69,7 +76,7 @@ jobs:
         python-version: '3.11'
 
     - name: Install dependencies
-      run: uv sync
+      run: uv sync --frozen
 
     - name: Run security check
       run: uv run bandit rag_query_web.py scripts src -ll
